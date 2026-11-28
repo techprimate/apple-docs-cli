@@ -73,13 +73,15 @@ extension BundledAgentSkills {
         ## Commands
 
         Commands are stateless. Always pass `--technology` to `types` commands, even after an earlier lookup.
+        Quote every search query, symbol, technology, and documentation path as a shell argument, even when it has no
+        spaces. Keep each command on a single line so identifiers and paths are not executed as separate commands.
 
         ```bash
         apple-docs technologies list --agent
-        apple-docs types list --technology Foundation --agent
-        apple-docs types search URLSession --technology Foundation --agent
-        apple-docs types view URLSession --technology Foundation --agent
-        apple-docs types view URLSession.AsyncBytes --technology Foundation --agent
+        apple-docs types list --technology "Foundation" --agent
+        apple-docs types search "URLSession" --technology "Foundation" --agent
+        apple-docs types view "URLSession" --technology "Foundation" --agent
+        apple-docs types view "URLSession.AsyncBytes" --technology "Foundation" --agent
         ```
 
         `types list` returns symbols referenced directly by a curated technology root. `types search` matches symbol
@@ -89,7 +91,7 @@ extension BundledAgentSkills {
         `types view` accepts a type name, a dotted nested name, or a technology-relative DocC path. For overloads and
         members, copy a path returned by Apple instead of guessing a Swift spelling or DocC disambiguation suffix.
         From a returned `/documentation/foundation/...` URL, pass only the part after `/documentation/foundation/`.
-        Quote paths containing parentheses or other shell metacharacters. Do not pass a full URL as the type argument.
+        Preserve the exact identifier inside the quotes. Do not pass a full URL as the type argument.
 
         Text output includes available summaries, Swift declarations, availability, relationships, topics, and links.
         Follow Topics and See Also links to inspect member behavior, rather than extrapolating from a type.
@@ -102,8 +104,8 @@ extension BundledAgentSkills {
 
         ```bash
         apple-docs technologies list --agent
-        apple-docs types search URLSession --technology Foundation --agent --json
-        apple-docs types view URLSession --technology Foundation --agent --json
+        apple-docs types search "URLSession" --technology "Foundation" --agent --json
+        apple-docs types view "URLSession" --technology "Foundation" --agent --json
         ```
 
         Technology and type lists return JSON arrays. Type-search JSON contains `technology`, `types`, and `coverage`.
@@ -169,6 +171,8 @@ extension BundledAgentSkills {
 
         Use the CLI to move from a task or partial name to documented candidates. This workflow complements the
         `apple-docs` research skill. Do not start with web searches or guessed documentation URLs.
+        Quote every search query, symbol, technology, and documentation path as a shell argument. Keep each command
+        on a single line, with the identifier in the same command as its option.
 
         ## Discover the technology
 
@@ -184,9 +188,9 @@ extension BundledAgentSkills {
         ## Find candidate symbols
 
         ```bash
-        apple-docs types list --technology SwiftUI --agent
-        apple-docs types search Button --technology SwiftUI --agent
-        apple-docs types search Button --technology SwiftUI --agent --json
+        apple-docs types list --technology "SwiftUI" --agent
+        apple-docs types search "Button" --technology "SwiftUI" --agent
+        apple-docs types search "Button" --technology "SwiftUI" --agent --json
         ```
 
         - Start with a concise symbol-name fragment rather than a natural-language question. Search matches names and
@@ -201,8 +205,8 @@ extension BundledAgentSkills {
         ## Inspect candidates before choosing
 
         ```bash
-        apple-docs types view Button --technology SwiftUI --agent
-        apple-docs types view URLSession.AsyncBytes --technology Foundation --agent
+        apple-docs types view "Button" --technology "SwiftUI" --agent
+        apple-docs types view "URLSession.AsyncBytes" --technology "Foundation" --agent
         ```
 
         Prefer the returned agent navigation command or exact `path` from a search result. For nested members,
@@ -243,12 +247,14 @@ extension BundledAgentSkills {
         ## Retrieve the exact API
 
         ```bash
-        apple-docs types view URLSession.AsyncBytes --technology Foundation --agent
-        apple-docs types view URLSession.AsyncBytes --technology Foundation --agent --json
+        apple-docs types view "URLSession.AsyncBytes" --technology "Foundation" --agent
+        apple-docs types view "URLSession.AsyncBytes" --technology "Foundation" --agent --json
         ```
 
         Read the availability and deprecation sections. For a method, initializer, or property, follow the containing
         type's Topics and reference targets to retrieve the member's path. Parent-type availability is not enough.
+        Quote every symbol, technology, and documentation path as a shell argument. Keep each command on a single line
+        so a member path remains an argument rather than a separate command.
         Use discovery if the symbol is unknown, and preserve DocC overload suffixes rather than guessing.
 
         In normalized JSON, inspect `availability`. Platform entries may provide `introducedAt`,
@@ -295,14 +301,17 @@ extension BundledAgentSkills {
         # Research Apple Developer Support
 
         Follow `apple-docs` source rules. Support commands are stateless and do not take `--technology`.
+        Quote every category, guide identifier, query, glossary term, and relative path as a shell argument, even when
+        it has no spaces. Keep each command on a single line, including the value after `--path`. These identifiers
+        refer to Apple documentation, not local filesystem paths.
 
         ## Discover resources
 
         ```bash
         apple-docs support articles list --agent
-        apple-docs support articles list --category membership --agent
+        apple-docs support articles list --category "membership" --agent
         apple-docs support guides list --agent
-        apple-docs support guides contents --name app-store-connect --agent --json
+        apple-docs support guides contents --name "app-store-connect" --agent --json
         ```
 
         Articles list categorized links; guides list resources and topics; contents returns an embedded guide index.
@@ -311,8 +320,9 @@ extension BundledAgentSkills {
         ## Read the relevant page or definition
 
         ```bash
-        apple-docs support view --path support/fee-waiver --agent
-        apple-docs support glossary list --query account --agent
+        apple-docs support view --path "support/fee-waiver" --agent
+        apple-docs support view --path "help/app-store-connect/manage-submissions-to-app-review/submit-an-app" --agent
+        apple-docs support glossary list --query "account" --agent
         apple-docs support glossary view --term "Account Holder" --agent --json
         ```
 
@@ -339,13 +349,16 @@ extension BundledAgentSkills {
 
         Follow `apple-docs` source rules. Identify the program, document, and language.
         Public catalog results do not establish account acceptance.
+        Quote every category, entry identifier, and relative path as a shell argument.
+        Keep each command on a single line, including the value after `--path`.
+        These identifiers refer to Apple documentation, not local filesystem paths.
 
         ## Find the source entry
 
         ```bash
         apple-docs support terms list --agent
-        apple-docs support terms list --category guidelines --agent --json
-        apple-docs support terms view --name apple-developer-program-license-agreement --agent --json
+        apple-docs support terms list --category "guidelines" --agent --json
+        apple-docs support terms view --name "apple-developer-program-license-agreement" --agent --json
         ```
 
         Copy category and entry IDs from the catalog or navigation commands. `terms view` returns metadata, resources,
@@ -355,7 +368,7 @@ extension BundledAgentSkills {
         ## Read supported HTML without overstating coverage
 
         ```bash
-        apple-docs support view --path support/terms/apple-developer-program-license-agreement --agent
+        apple-docs support view --path "support/terms/apple-developer-program-license-agreement" --agent
         ```
 
         `support view` reads known `help/` and `support/` HTML, not necessarily the full agreement on a landing page.
