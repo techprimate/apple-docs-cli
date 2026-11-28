@@ -75,6 +75,29 @@ struct BundledAgentSkillsTests {
         #expect(commands.contains { $0.output.json })
     }
 
+    @Test("research skills quote identifiers and keep command examples on one line")
+    func quotesResearchIdentifiers() {
+        // -- Arrange --
+        let skills = BundledAgentSkills.all
+        let submissionPath = "help/app-store-connect/manage-submissions-to-app-review/submit-an-app"
+        let unquotedArgument =
+            #/ (?:--technology|--category|--name|--path|--query|--term|types search|types view) [^"\s]/#
+
+        // -- Act --
+        let examples = skills.flatMap { $0.content.split(separator: "\n") }.filter {
+            $0.hasPrefix("apple-docs types ") || $0.hasPrefix("apple-docs support ")
+        }
+
+        // -- Assert --
+        #expect(!examples.isEmpty)
+        #expect(examples.allSatisfy { $0.firstMatch(of: unquotedArgument) == nil })
+        #expect(skills.allSatisfy { $0.content.contains("Quote") && $0.content.contains("single line") })
+        #expect(
+            BundledAgentSkills.skill(named: "apple-docs-support")?.content.contains(
+                #"apple-docs support view --path "\#(submissionPath)" --agent"#
+            ) == true)
+    }
+
     @Test("returns no skill for an unknown name")
     func rejectsUnknownSkill() {
         // -- Arrange --
