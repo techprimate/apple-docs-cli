@@ -27,6 +27,11 @@ jobs:
         with:
           swift-version: "6.4.0"
 
+      - name: Cache SwiftPM
+        uses: ./.github/actions/cache-swiftpm
+        with:
+          build-variant: macos-native-debug
+
       - name: Make Test
         run: make test
 
@@ -42,6 +47,11 @@ jobs:
         uses: ./.github/actions/setup-swift
         with:
           swift-version: "6.4.0"
+
+      - name: Cache SwiftPM
+        uses: ./.github/actions/cache-swiftpm
+        with:
+          build-variant: linux-native-debug
 
       - name: Make Test
         run: make test

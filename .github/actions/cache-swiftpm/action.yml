@@ -1,0 +1,58 @@
+name: Cache SwiftPM
+description: Cache exact build inputs and reusable dependency downloads separately.
+
+inputs:
+  build-variant:
+    description: Build configuration and target architecture or Swift SDK
+    required: true
+  cache-build:
+    description: Cache compiled output for builds without per-run generated inputs
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    - name: Fingerprint build environment
+      if: inputs.cache-build == 'true'
+      id: environment
+      shell: bash
+      run: |
+        FINGERPRINT="$RUNNER_TEMP/swiftpm-environment.txt"
+        swift --version > "$FINGERPRINT"
+        swift sdk list >> "$FINGERPRINT"
+        printf '%s\n' "$GITHUB_WORKSPACE" "$RUNNER_OS" "$RUNNER_ARCH" \
+          "${ImageOS:-}" "${ImageVersion:-}" >> "$FINGERPRINT"
+        if [[ "$RUNNER_OS" == macOS ]]; then
+          sw_vers >> "$FINGERPRINT"
+          xcrun clang --version >> "$FINGERPRINT"
+          xcrun --sdk macosx --show-sdk-path >> "$FINGERPRINT"
+          xcrun --sdk macosx --show-sdk-build-version >> "$FINGERPRINT"
+        else
+          cat /etc/os-release >> "$FINGERPRINT"
+          clang --version >> "$FINGERPRINT"
+          ldd --version >> "$FINGERPRINT"
+        fi
+        HASH=$(shasum -a 256 "$FINGERPRINT" | cut -d ' ' -f 1)
+        echo "hash=$HASH" >> "$GITHUB_OUTPUT"
+
+    # Build databases and compiled modules are reused only for identical inputs.
+    # In particular, generated release metadata must be written before this action.
+    - name: Cache exact SwiftPM build
+      if: inputs.cache-build == 'true'
+      id: build
+      uses: actions/cache@v6
+      with:
+        path: .build
+        key: swiftpm-build-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.environment.outputs.hash }}-${{ inputs.build-variant }}-${{ hashFiles('Package.swift', 'Package.resolved', 'Sources/**', 'Tests/**', 'Makefile', '.github/actions/**', '.github/workflows/**') }}
+
+    # SwiftPM still resolves and validates the locked dependency graph on a miss.
+    # Do not restore build databases or compiled modules from a partial match.
+    - name: Cache SwiftPM dependencies
+      if: steps.build.outputs.cache-hit != 'true'
+      uses: actions/cache@v6
+      with:
+        path: |
+          .build/repositories
+          .build/checkouts
+          .build/artifacts
+        key: swiftpm-dependencies-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Package.swift', 'Package.resolved') }}
