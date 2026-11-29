@@ -164,14 +164,11 @@ jobs:
           prerelease: ${{ needs.prepare.outputs.is_prerelease == 'true' }}
 
   trigger-publisher:
-    name: Trigger Release Publisher
+    name: Publish Release Packages
     needs: [prepare, release]
-    # Dispatch the techprimate/publisher workflow that publishes this GitHub
-    # Release through packages.techprimate.com. Replaces the in-repo Homebrew tap
-    # automation.
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 55
     steps:
       - name: Generate GitHub App token
         id: app-token
@@ -181,16 +178,30 @@ jobs:
           private-key: ${{ secrets.TECHPRIMATE_RELEASE_BOT_PRIVATE_KEY }}
           repositories: publisher
           owner: techprimate
+          permission-actions: write
 
       - name: Dispatch publish workflow
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          SOURCE_REPO: ${{ github.repository }}
+          TAG: ${{ needs.prepare.outputs.publish_tag }}
         run: |
-          gh workflow run publish.yml \
+          response=$(gh api --method POST \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            repos/techprimate/publisher/actions/workflows/publish.yml/dispatches \
+            -f ref=main \
+            -F return_run_details=true \
+            -f "inputs[source_repo]=$SOURCE_REPO" \
+            -f "inputs[tag]=$TAG")
+          run_id=$(jq -er '.workflow_run_id' <<< "$response")
+          run_url=$(jq -er '.html_url' <<< "$response")
+          echo "Publisher run: $run_url"
+          printf 'Publisher run: %s\n' "$run_url" >> "$GITHUB_STEP_SUMMARY"
+
+          gh run watch "$run_id" \
             --repo techprimate/publisher \
-            --ref main \
-            -f source_repo="${{ github.repository }}" \
-            -f tag="${{ needs.prepare.outputs.publish_tag }}"
+            --interval 15 \
+            --exit-status
 
   release-required-check:
     name: Release - Required Check
