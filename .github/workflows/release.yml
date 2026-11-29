@@ -181,24 +181,36 @@ jobs:
           permission-actions: write
 
       - name: Dispatch publish workflow
+        id: dispatch
+        uses: actions/github-script@v9
         env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
           SOURCE_REPO: ${{ github.repository }}
           TAG: ${{ needs.prepare.outputs.publish_tag }}
-        run: |
-          response=$(gh api --method POST \
-            -H "X-GitHub-Api-Version: 2022-11-28" \
-            repos/techprimate/publisher/actions/workflows/publish.yml/dispatches \
-            -f ref=main \
-            -F return_run_details=true \
-            -f "inputs[source_repo]=$SOURCE_REPO" \
-            -f "inputs[tag]=$TAG")
-          run_id=$(jq -er '.workflow_run_id' <<< "$response")
-          run_url=$(jq -er '.html_url' <<< "$response")
-          echo "Publisher run: $run_url"
-          printf 'Publisher run: %s\n' "$run_url" >> "$GITHUB_STEP_SUMMARY"
+        with:
+          github-token: ${{ steps.app-token.outputs.token }}
+          script: |
+            const { data } = await github.rest.actions.createWorkflowDispatch({
+              owner: 'techprimate',
+              repo: 'publisher',
+              workflow_id: 'publish.yml',
+              ref: 'main',
+              inputs: {
+                source_repo: process.env.SOURCE_REPO,
+                tag: process.env.TAG,
+              },
+              return_run_details: true,
+              headers: { 'X-GitHub-Api-Version': '2022-11-28' },
+            });
+            core.setOutput('run-id', data.workflow_run_id);
+            core.info(`Publisher run: ${data.html_url}`);
+            await core.summary.addRaw(`Publisher run: ${data.html_url}\n`).write();
 
-          gh run watch "$run_id" \
+      - name: Wait for publisher
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          RUN_ID: ${{ steps.dispatch.outputs.run-id }}
+        run: |
+          gh run watch "$RUN_ID" \
             --repo techprimate/publisher \
             --interval 15 \
             --exit-status
