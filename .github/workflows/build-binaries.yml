@@ -57,6 +57,13 @@ jobs:
           commit-sha: ${{ inputs.commit_sha }}
           build-date: ${{ inputs.build_date }}
 
+      - name: Cache SwiftPM
+        uses: ./.github/actions/cache-swiftpm
+        with:
+          build-variant: darwin-${{ matrix.architecture }}-release
+          # Release metadata changes every run, so exact build caches cannot be reused.
+          cache-build: "false"
+
       - name: Build CLI
         id: build
         run: |
@@ -127,7 +134,15 @@ jobs:
         with:
           swift-version: "6.4.0"
 
+      - name: Cache Static Linux SDK
+        id: linux-sdk
+        uses: actions/cache@v6
+        with:
+          path: ~/.swiftpm/swift-sdks
+          key: swift-static-sdk-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Makefile', '.github/actions/setup-swift/**') }}
+
       - name: Install Static Linux SDK
+        if: steps.linux-sdk.outputs.cache-hit != 'true'
         run: make install-linux-sdk
 
       - name: Generate build metadata
@@ -136,6 +151,12 @@ jobs:
           version: ${{ inputs.version }}
           commit-sha: ${{ inputs.commit_sha }}
           build-date: ${{ inputs.build_date }}
+
+      - name: Cache SwiftPM
+        uses: ./.github/actions/cache-swiftpm
+        with:
+          build-variant: ${{ matrix.swift_sdk }}-release
+          cache-build: "false"
 
       - name: Build CLI with debug information
         id: build-linux

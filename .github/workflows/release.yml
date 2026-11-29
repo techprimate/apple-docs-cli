@@ -12,6 +12,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   prepare:
     name: Prepare Release
@@ -87,6 +91,17 @@ jobs:
       commit_sha: ${{ needs.prepare.outputs.commit_sha }}
       build_date: ${{ needs.prepare.outputs.build_date }}
     secrets: inherit
+
+  build-required-check:
+    name: Build
+    needs: build-cli-binaries
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check build result
+        env:
+          BUILD_RESULT: ${{ needs.build-cli-binaries.result }}
+        run: test "$BUILD_RESULT" = success
 
   release:
     name: Create Release
