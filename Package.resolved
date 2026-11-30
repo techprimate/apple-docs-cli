@@ -1,13 +1,13 @@
 {
-  "originHash" : "6a98a760c3e325bdd763ce4b5f632d0b8385e56073648c11f31516a303aa0d5a",
+  "originHash" : "e43d2ddcd2d365ca5231682d3a9851f48cd4501405e964641cf1abf64e212bdd",
   "pins" : [
     {
       "identity" : "sentry-apple-swift-log",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/getsentry/sentry-apple-swift-log.git",
       "state" : {
-        "revision" : "141de90fd4dc632ba9d6a2dec84caeb9d17285ff",
-        "version" : "9.28.0"
+        "revision" : "49f580bb755f3e6fed43aa867ba1df25c499651c",
+        "version" : "9.36.0"
       }
     },
     {
@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/getsentry/sentry-cocoa.git",
       "state" : {
-        "revision" : "61e8cb02434b26fb34c58126d883e5663cfde238",
-        "version" : "9.28.0"
+        "branch" : "fix/metrickit-sdk-gate",
+        "revision" : "758f72a8782ac7addd62a6f23e377fe581e6a14f"
       }
     },
     {

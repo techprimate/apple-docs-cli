@@ -17,12 +17,13 @@ var cliDependencies: [Target.Dependency] = [
     packageDependencies += [
         .package(
             url: "https://github.com/getsentry/sentry-apple-swift-log.git",
-            exact: "9.28.0",
+            exact: "9.36.0",
             traits: ["SentryFromSource"]
         ),
         .package(
             url: "https://github.com/getsentry/sentry-cocoa.git",
-            exact: "9.28.0",
+            // Temporary until https://github.com/getsentry/sentry-cocoa/pull/9820 is released.
+            branch: "fix/metrickit-sdk-gate",
             traits: ["NoUIFramework"]
         ),
     ]
