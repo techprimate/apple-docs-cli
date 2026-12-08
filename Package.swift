@@ -5,7 +5,7 @@ import PackageDescription
 var packageDependencies: [Package.Dependency] = [
     .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.8.2"),
     .package(url: "https://github.com/apple/swift-log.git", exact: "1.17.2"),
-    .package(url: "https://github.com/scinfu/SwiftSoup.git", from: "2.14.5"),
+    .package(url: "https://github.com/scinfu/SwiftSoup.git", from: "2.14.8"),
 ]
 var cliDependencies: [Target.Dependency] = [
     .product(name: "ArgumentParser", package: "swift-argument-parser"),
