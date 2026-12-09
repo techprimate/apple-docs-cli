@@ -25,7 +25,7 @@ jobs:
           persist-credentials: false
 
       - name: Validate Renovate configuration
-        uses: philprime/renovate-validator-action@d3f73f8f7bc7df0e9380239c30c2c55e44136cea # main
+        uses: philprime/renovate-validator-action@ed138896bb0c614c8127a2069829d81581258bbb # v0.0.2
 
   analyze:
     name: Analyze
