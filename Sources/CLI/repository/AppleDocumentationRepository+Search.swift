@@ -6,13 +6,27 @@ extension DefaultAppleDocumentationRepository {
         return try await searchDocumentation(query: query, root: root)
     }
 
+    func legacyArticle(named name: String, root: DocumentationRoot) async throws -> DocumentationType? {
+        guard name.contains("/"), let leaf = name.split(separator: "/").last else { return nil }
+        let normalizedLeaf = normalizedSymbolName(String(leaf))
+        let result = try await searchDocumentation(query: "", root: root)
+        guard result.unavailableCollections.isEmpty else { return nil }
+        // Only recover paths that Apple actually references. Punctuation normalization is used for
+        // comparison, never to invent an endpoint, and ambiguous matches require user navigation.
+        let matches = result.types.filter {
+            $0.kind == "article"
+                && normalizedSymbolName(String($0.path.split(separator: "/").last ?? "")) == normalizedLeaf
+        }
+        return matches.count == 1 ? matches.first : nil
+    }
+
     private func searchDocumentation(query: String, root: DocumentationRoot) async throws -> DocumentationSearchResult {
         try Task.checkCancellation()
         let rootPath = "/documentation/\(root.slug.lowercased())"
         logger.debug("Traversing documentation collection groups", metadata: ["path": .string(rootPath)])
         var typesByPath: [String: DocumentationType] = [:]
         var unavailableCollections: [DocumentationCollectionFailure] = []
-        for type in documentationTypes(in: root.page, technology: root.slug) {
+        for type in documentationTypes(in: root.page, technology: root.slug, includeArticles: true) {
             typesByPath[type.path] = type
         }
         var visitedPaths = Set([rootPath])
@@ -38,7 +52,7 @@ extension DefaultAppleDocumentationRepository {
                     if case .unavailable(let failure) = result { unavailableCollections.append(failure) }
                     continue
                 }
-                for type in documentationTypes(in: page, technology: root.slug) {
+                for type in documentationTypes(in: page, technology: root.slug, includeArticles: true) {
                     typesByPath[type.path] = type
                 }
                 for path in collectionGroupPaths(in: page, technology: root.slug)
@@ -66,7 +80,7 @@ extension DefaultAppleDocumentationRepository {
         let normalizedQuery = query.lowercased()
         let matches = sortTypes(
             types.filter {
-                $0.name.lowercased().contains(normalizedQuery)
+                normalizedQuery.isEmpty || $0.name.lowercased().contains(normalizedQuery)
                     || $0.path.lowercased().contains(normalizedQuery)
             }
         )

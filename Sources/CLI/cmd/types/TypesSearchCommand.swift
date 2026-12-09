@@ -16,13 +16,13 @@ struct TypesSearchCommand: AsyncParsableCommand, GlobalOptionsProviding {
 
     static let configuration = CommandConfiguration(
         commandName: "search",
-        abstract: "Search types in an Apple documentation technology."
+        abstract: "Search symbols and articles in an Apple documentation technology."
     )
 
-    @Argument(help: "The type name or path to search for.")
+    @Argument(help: "The symbol or article name or path to search for.")
     var query: String
 
-    @Option(help: "The framework or technology whose types to search.")
+    @Option(help: "The framework or technology whose documentation to search.")
     var technology: String
 
     mutating func run() async throws {

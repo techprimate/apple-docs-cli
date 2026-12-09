@@ -37,7 +37,7 @@ struct AppleDocumentationRepositoryErrorTests {
             // -- Assert --
             #expect(
                 error.localizedDescription == """
-                    No Apple documentation found for 'Model' in SwiftData.
+                    Unable to retrieve Apple documentation for 'Model' in SwiftData at the requested path.
 
                     Did you mean:
                       Model()
@@ -46,6 +46,9 @@ struct AppleDocumentationRepositoryErrorTests {
                     Browse available types:
                       apple-docs types list --technology "SwiftData"
                       https://developer.apple.com/documentation/swiftdata
+
+                    Browse documentation topics, including articles:
+                      apple-docs types view / --technology "SwiftData"
                     """
             )
         }

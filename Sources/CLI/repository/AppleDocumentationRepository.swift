@@ -84,10 +84,20 @@ struct DefaultAppleDocumentationRepository<Dependencies: DefaultAppleDocumentati
                 }
             }
 
-            let types = try await fetchTypesDirect(technology: slug)
+            let root = try await fetchDocumentationRoot(technology: slug)
+            let types = sortTypes(documentationTypes(in: root.page, technology: slug))
             let normalizedName = normalizedSymbolName(name)
-            let suggestion = types.first {
+            var suggestion = types.first {
                 normalizedSymbolName($0.name) == normalizedName
+            }
+            if suggestion == nil, let article = try await legacyArticle(named: name, root: root) {
+                do {
+                    return try await fetchDocument(
+                        at: DocumentationDestination(
+                            technology: slug.lowercased(), path: "/documentation/\(slug.lowercased())/\(article.path)"))
+                } catch AppleDocumentationClientError.httpStatus(404) {
+                    suggestion = article
+                }
             }
             logger.notice("Type not found", metadata: ["suggestion_found": .stringConvertible(suggestion != nil)])
             throw AppleDocumentationRepositoryError.typeNotFound(
@@ -122,15 +132,6 @@ struct DefaultAppleDocumentationRepository<Dependencies: DefaultAppleDocumentati
         return technologies
     }
 
-    private func fetchTypesDirect(technology: String) async throws -> [DocumentationType] {
-        let path = "/documentation/\(technology.lowercased())"
-        let page = try await fetchDocumentationPage(path: path)
-        let types = sortTypes(documentationTypes(in: page, technology: technology))
-        logger.info(
-            "Fetched documentation types", metadata: ["path": .string(path), "count": .stringConvertible(types.count)])
-        return types
-    }
-
     func fetchDocument(at destination: DocumentationDestination) async throws -> TypeDocumentationDocument {
         try await dependencies.fetchDocument(at: destination)
     }
@@ -162,16 +163,18 @@ struct DefaultAppleDocumentationRepository<Dependencies: DefaultAppleDocumentati
 
     func documentationTypes(
         in page: TechnologyDocumentationPageDTO,
-        technology: String
+        technology: String,
+        includeArticles: Bool = false
     ) -> [DocumentationType] {
         let pathPrefix = "/documentation/\(technology.lowercased())/"
 
-        // Pages may reference articles and neighboring frameworks. Role and path filtering keeps
-        // search results scoped to APIs in the requested technology.
+        // Discovery stays within the requested technology. Listings expose symbols, while search
+        // also includes articles referenced by the curated collection graph.
         let types: [DocumentationType] = page.references.values.compactMap { reference in
+            let isSymbol = reference.kind == "symbol" && reference.role == "symbol"
+            let isArticle = includeArticles && reference.kind == "article" && reference.role == "article"
             guard
-                reference.kind == "symbol",
-                reference.role == "symbol",
+                isSymbol || isArticle,
                 let name = reference.title,
                 let referencePath = reference.url,
                 referencePath.lowercased().hasPrefix(pathPrefix)
@@ -180,7 +183,7 @@ struct DefaultAppleDocumentationRepository<Dependencies: DefaultAppleDocumentati
             }
 
             let path = String(referencePath.dropFirst(pathPrefix.count))
-            let kind = reference.fragments?.first { $0.kind == "keyword" }?.text ?? "symbol"
+            let kind = isArticle ? "article" : reference.fragments?.first { $0.kind == "keyword" }?.text ?? "symbol"
             return DocumentationType(
                 name: name,
                 kind: kind,
@@ -309,7 +312,7 @@ extension DefaultAppleDocumentationRepository {
         return "https://developer.apple.com\(identifier[pathStart...].lowercased())"
     }
 
-    private func normalizedSymbolName(_ name: String) -> String {
+    func normalizedSymbolName(_ name: String) -> String {
         logger.trace("Normalizing symbol name for suggestions")
         return name.lowercased().filter { $0.isLetter || $0.isNumber }
     }

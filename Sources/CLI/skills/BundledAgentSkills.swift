@@ -85,8 +85,8 @@ extension BundledAgentSkills {
         ```
 
         `types list` returns symbols referenced directly by a curated technology root. `types search` matches symbol
-        names or paths in that root and recursively linked collection groups. It is not full-text documentation search
-        and does not crawl individual symbol pages. Neither command is an exhaustive nested-member index.
+        and article names or paths in that root and recursively linked collection groups. It is not full-text search
+        and does not crawl individual symbol or article pages. Neither command is an exhaustive nested-member index.
 
         `types view` accepts a type name, a dotted nested name, or a technology-relative DocC path. For overloads and
         members, copy a path returned by Apple instead of guessing a Swift spelling or DocC disambiguation suffix.
