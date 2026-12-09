@@ -18,7 +18,9 @@ extension AppleDocumentationRepositoryError: LocalizedError, ExpectedCommandErro
                   apple-docs technologies list
                 """
         case .typeNotFound(let name, let technology, let suggestion, let technologyURL):
-            var sections = ["No Apple documentation found for '\(name)' in \(technology)."]
+            var sections = [
+                "Unable to retrieve Apple documentation for '\(name)' in \(technology) at the requested path."
+            ]
             if let suggestion {
                 sections.append(
                     """
@@ -33,6 +35,9 @@ extension AppleDocumentationRepositoryError: LocalizedError, ExpectedCommandErro
                 Browse available types:
                   apple-docs types list --technology "\(technology)"
                   \(technologyURL)
+
+                Browse documentation topics, including articles:
+                  apple-docs types view / --technology "\(technology)"
                 """
             )
             return sections.joined(separator: "\n\n")
