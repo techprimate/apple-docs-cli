@@ -25,6 +25,10 @@ struct SupportCommandExecutionTests {
         #expect(deps.output.lines.count == 1)
         #expect(value["kind"] as? String == kind)
         #expect(value["navigation"] != nil)
+        if kind == "termsEntry" {
+            let commands = (value["navigation"] as? [[String: String]])?.compactMap { $0["command"] }
+            #expect(commands == ["apple-docs support app-review view --agent"])
+        }
         #expect(deps.telemetry.commands.count == 1)
     }
 
@@ -72,6 +76,105 @@ struct SupportCommandExecutionTests {
         #expect(value["message"] as? String == "Page is PDF which cannot be displayed. You can download from:")
         #expect(value["content"] == nil)
         #expect((value["navigation"] != nil) == agent)
+    }
+
+    @Test("reads an unanchored App Review clause and preserves its own markers")
+    func appReviewClause() async throws {
+        // -- Arrange --
+        let command = try #require(
+            CLI.parseAsRoot([
+                "support", "app-review", "view", "--section", "1.2.1(a)", "--agent", "--json",
+            ]) as? any SupportExecutableCommand)
+        let deps = try ExecutionDependencies()
+
+        // -- Act --
+        try await command.run(deps: deps)
+        let output = try #require(deps.output.lines.first)
+        let value = try #require(JSONSerialization.jsonObject(with: Data(output.utf8)) as? [String: Any])
+
+        // -- Assert --
+        #expect(value["kind"] as? String == "appReviewGuidelines")
+        #expect(value["contextURL"] as? String == "https://developer.apple.com/app-store/review/guidelines/#1.2.1")
+        let entries = try #require(value["content"] as? [[String: Any]])
+        #expect(entries.count == 1)
+        #expect(entries.first?["id"] as? String == "1.2.1(a)")
+        #expect(entries.first?["anchors"] as? [String] == [])
+        #expect(entries.first?["notarizationMarked"] as? Bool == true)
+        let content = try #require(entries.first?["content"] as? [[String: Any]])
+        #expect(content.first?["notarizationMarked"] as? Bool == false)
+        let bullets = try #require(content.last?["items"] as? [[String: Any]])
+        #expect(bullets.compactMap { $0["notarizationMarked"] as? Bool } == [true, false])
+        #expect(output.contains("Clause details"))
+        #expect(!output.contains("Other rule details"))
+    }
+
+    @Test("lists App Review identifiers without guideline prose")
+    func appReviewContents() async throws {
+        // -- Arrange --
+        let command = try #require(
+            CLI.parseAsRoot([
+                "support", "app-review", "contents", "--agent", "--json",
+            ]) as? any SupportExecutableCommand)
+        let deps = try ExecutionDependencies()
+
+        // -- Act --
+        try await command.run(deps: deps)
+        let output = try #require(deps.output.lines.first)
+
+        // -- Assert --
+        #expect(output.contains("1.2.1(a)"))
+        #expect(output.contains("before-you-submit"))
+        #expect(!output.contains("Clause details"))
+        #expect(!output.contains("Other rule details"))
+    }
+
+    @Test("accepts real anchors and includes numbered clauses published beside the parent rule")
+    func appReviewAnchor() async throws {
+        // -- Arrange --
+        let command = try #require(
+            CLI.parseAsRoot([
+                "support", "app-review", "view", "--section", "#user-content", "--json",
+            ]) as? any SupportExecutableCommand)
+        let deps = try ExecutionDependencies()
+
+        // -- Act --
+        try await command.run(deps: deps)
+        let output = try #require(deps.output.lines.first)
+        let value = try #require(JSONSerialization.jsonObject(with: Data(output.utf8)) as? [String: Any])
+
+        // -- Assert --
+        #expect(value["navigation"] == nil)
+        #expect(value["language"] as? String == "en")
+        #expect((value["lastUpdated"] as? [String: String])?["date"] == "2026-10-16")
+        #expect((value["alternates"] as? [[String: String]])?.first?["language"] == "en-GB")
+        #expect(
+            value["contextURL"] as? String == "https://developer.apple.com/app-store/review/guidelines/#user-content")
+        let entries = try #require(value["content"] as? [[String: Any]])
+        #expect(entries.first?["anchors"] as? [String] == ["user-content", "1.2"])
+        #expect(entries.first?["notarizationMarked"] as? Bool == true)
+        let content = try #require(entries.first?["content"] as? [[String: Any]])
+        #expect(content.first?["notarizationMarked"] as? Bool == false)
+        let subrule = try #require(content.last?["content"] as? [[String: Any]])
+        #expect(subrule.compactMap { $0["id"] as? String } == ["1.2.1(a)", "1.2.1(b)"])
+    }
+
+    @Test("rejects an unknown App Review section without rendering the full document")
+    func appReviewUnknownSection() async throws {
+        // -- Arrange --
+        let command = try #require(
+            CLI.parseAsRoot([
+                "support", "app-review", "view", "--section", "missing",
+            ]) as? any SupportExecutableCommand)
+        let deps = try ExecutionDependencies()
+
+        // -- Act --
+        let run = { try await command.run(deps: deps) }
+
+        // -- Assert --
+        await #expect(throws: SupportServiceError.notFound(kind: "App Review section", name: "missing")) {
+            try await run()
+        }
+        #expect(deps.output.lines.isEmpty)
     }
 
     @Test("propagates a missing selection without writing successful output")
@@ -169,6 +272,23 @@ private let executionHTML = [
     <h3 data-sidenav id='app-review-guidelines'>App Review Guidelines</h3><p>Review criteria.</p>
     <p><a class='list-icon-document' href='/app-store/review/guidelines/'>View guidelines</a></p>
     </section></main>
+    """,
+    "app-store/review/guidelines": """
+    <html lang='en'><head>
+    <link rel='canonical' href='https://developer.apple.com/app-store/review/guidelines/'>
+    <link rel='alternate' hreflang='en-GB' href='/app-store/review/guidelines/uk/'>
+    </head><body><main><h1>App Review Guidelines</h1><p>Overview.</p><div id='content-container'>
+    <h3 data-sidenav id='before-you-submit'>Before You Submit</h3><p>Checklist details.</p>
+    <h3 data-sidenav id='safety'><span id='1'></span>1. Safety</h3>
+    <ul class='no-bullet'><li data-nr data-sidenav='1.2 User Content' id='user-content'>
+    <span id='1.2'></span><strong>1.2 User Content</strong><p>Other rule details.</p>
+    <ul class='no-bullet'><li id='1.2.1'><strong>1.2.1 Creator Content</strong><br>Creator details.</li>
+    <li data-nr><ul class='no-bullet'><li data-nr><strong>(a)</strong> Clause details.
+    <ul class='disc'><li data-nr>Marked bullet.</li><li>Unmarked bullet.</li></ul></li></ul></li>
+    <li id='second-clause'><span id='1.2.1b'></span><strong>1.2.1(b) Second clause:</strong> Extra details.</li>
+    </ul></li></ul>
+    <p data-nr>Last Updated: <a href='/news/?id=123'>October 16, 2026</a></p>
+    </div></main></body></html>
     """,
     "support/fee-waiver": """
     <main><div class='main-content'><span class='chapter-name'>Membership</span>

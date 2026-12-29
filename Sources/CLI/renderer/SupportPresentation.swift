@@ -8,6 +8,7 @@ enum SupportPayload: Sendable {
     case glossaryEntry(SupportGlossaryEntry)
     case terms(SupportTermsCatalog)
     case termsEntry(SupportTermsEntry)
+    case appReview(AppReviewGuidelines)
     case article(SupportArticle)
     case pdf(SupportPDF)
 
@@ -20,6 +21,7 @@ enum SupportPayload: Sendable {
         case .glossaryEntry: return "glossaryEntry"
         case .terms: return "termsCatalog"
         case .termsEntry: return "termsEntry"
+        case .appReview: return "appReviewGuidelines"
         case .article: return "article"
         case .pdf: return "pdf"
         }
@@ -34,6 +36,7 @@ enum SupportPayload: Sendable {
         case .glossaryEntry(let value): try value.encode(to: encoder)
         case .terms(let value): try value.encode(to: encoder)
         case .termsEntry(let value): try value.encode(to: encoder)
+        case .appReview(let value): try value.encode(to: encoder)
         case .article(let value): try value.encode(to: encoder)
         case .pdf(let value): try value.encode(to: encoder)
         }
@@ -75,6 +78,20 @@ struct SupportPresenter {
             return catalog.categories.flatMap(\.entries).map(termsNavigation)
         case .termsEntry(let entry):
             return entry.resources.compactMap { followUp($0.link) }
+        case .appReview(let guidelines):
+            return [
+                SupportNavigation(
+                    title: "App Review Guidelines contents", url: guidelines.url,
+                    command: "apple-docs support app-review contents --agent")
+            ]
+                + guidelines.content.compactMap { item in
+                    guard case .entry(let entry) = item, entry.kind == .section, let anchor = entry.anchors.first else {
+                        return nil
+                    }
+                    return SupportNavigation(
+                        title: entry.label, url: guidelines.urlWithAnchor(anchor),
+                        command: "apple-docs support app-review view --section " + quote(entry.id) + " --agent")
+                }
         default:
             return references(payload).compactMap(followUp)
         }
@@ -118,6 +135,7 @@ struct SupportPresenter {
         case "help/glossary": command = "apple-docs support glossary list"
         case "support/articles": command = "apple-docs support articles list"
         case "support/terms": command = "apple-docs support terms list"
+        case AppReviewGuidelines.path: command = "apple-docs support app-review view"
         default:
             if parts.count == 2, parts[0] == "help", ["account", "app-store-connect", "app-review"].contains(parts[1]) {
                 command = "apple-docs support guides contents --name " + quote(String(parts[1]))

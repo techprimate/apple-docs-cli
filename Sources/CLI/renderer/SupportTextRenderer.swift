@@ -45,6 +45,13 @@ struct SupportTextRenderer {
                 }
         case .termsEntry(let value):
             return termsEntry(value, level: 1)
+        case .appReview(let value):
+            return [
+                heading(value.title, level: 1), value.url.absoluteString,
+                value.lastUpdated.map { "Last updated: " + $0.date } ?? "",
+                value.contextURL.map { "Source section: " + $0.absoluteString } ?? "",
+                appReviewItems(value.content, level: 2),
+            ]
         case .pdf(let value):
             return [value.message + " " + value.url.absoluteString]
         case .article(let value):
@@ -58,6 +65,26 @@ struct SupportTextRenderer {
                 + (value.related.isEmpty ? [] : [heading("Related", level: 2)] + value.related.map(reference))
                 + (value.notices.isEmpty ? [] : [heading("Notices", level: 2), blocks(value.notices)])
         }
+    }
+
+    private func appReviewItems(_ items: [AppReviewItem], level: Int) -> String {
+        items.map { item in
+            switch item {
+            case .entry(let entry):
+                let title = entry.label + (entry.notarizationMarked ? " [Notarization]" : "")
+                let body = appReviewItems(entry.content, level: level + 1)
+                return heading(title, level: level) + (body.isEmpty ? "" : "\n\n" + body)
+            case .block(let value, let marked):
+                return (marked ? "[Notarization]\n" : "") + block(value)
+            case .list(let ordered, let start, let items):
+                return list(
+                    ordered: ordered, start: start,
+                    items: items.map {
+                        let body = appReviewItems($0.content, level: level)
+                        return ($0.notarizationMarked ? "[Notarization] " : "") + body
+                    })
+            }
+        }.joined(separator: "\n\n")
     }
 
     private func header(_ header: SupportPageHeader) -> [String] {
@@ -141,15 +168,7 @@ struct SupportTextRenderer {
                 : text.components(separatedBy: "\n").map { layout.paragraph($0, indent: "") }.joined(separator: "\n")
         case .heading(let level, let text, _): return heading(text, level: level)
         case .list(let ordered, let start, let items):
-            return items.enumerated().map { index, item in
-                let prefix =
-                    ordered
-                    ? NSDecimalNumber(decimal: Decimal(start) + Decimal(index)).stringValue + ". " : "- "
-                let lines = blocks(item).components(separatedBy: "\n")
-                let continuation = String(repeating: " ", count: prefix.count)
-                return prefix + (lines.first ?? "")
-                    + lines.dropFirst().map { $0.isEmpty ? "\n" : "\n" + continuation + $0 }.joined()
-            }.joined(separator: "\n")
+            return list(ordered: ordered, start: start, items: items.map(blocks))
         case .codeListing(let text, let syntax):
             return agent
                 ? fenced(text, language: syntax ?? "")
@@ -162,6 +181,18 @@ struct SupportTextRenderer {
                 + (caption.isEmpty ? "" : "\n" + inline(caption))
         case .separator: return "---"
         }
+    }
+
+    private func list(ordered: Bool, start: Int, items: [String]) -> String {
+        items.enumerated().map { index, item in
+            let prefix =
+                ordered
+                ? NSDecimalNumber(decimal: Decimal(start) + Decimal(index)).stringValue + ". " : "- "
+            let lines = item.components(separatedBy: "\n")
+            let continuation = String(repeating: " ", count: prefix.count)
+            return prefix + (lines.first ?? "")
+                + lines.dropFirst().map { $0.isEmpty ? "\n" : "\n" + continuation + $0 }.joined()
+        }.joined(separator: "\n")
     }
 
     private func table(_ rows: [SupportTableRow]) -> String {

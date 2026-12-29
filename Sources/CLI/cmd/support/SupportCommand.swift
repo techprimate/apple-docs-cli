@@ -8,7 +8,7 @@ struct SupportCommand: AsyncParsableCommand, GlobalOptionsProviding {
         abstract: "Browse Apple support resources and read supported HTML content.",
         subcommands: [
             SupportArticlesCommand.self, SupportGuidesCommand.self, SupportGlossaryCommand.self,
-            SupportTermsCommand.self, SupportViewCommand.self,
+            SupportTermsCommand.self, SupportAppReviewCommand.self, SupportViewCommand.self,
         ])
 }
 

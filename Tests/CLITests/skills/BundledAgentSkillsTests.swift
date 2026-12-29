@@ -9,7 +9,7 @@ struct BundledAgentSkillsTests {
         // -- Arrange --
         let names = [
             "apple-docs", "apple-docs-discover-api", "apple-docs-check-availability",
-            "apple-docs-support", "apple-docs-terms",
+            "apple-docs-support", "apple-docs-terms", "apple-docs-app-review",
         ]
 
         // -- Act --
@@ -52,7 +52,7 @@ struct BundledAgentSkillsTests {
     @Test(
         "support research examples select executable commands with independent output flags",
         arguments: [
-            "apple-docs-support", "apple-docs-terms",
+            "apple-docs-support", "apple-docs-terms", "apple-docs-app-review",
         ])
     func parsesSupportExamples(name: String) throws {
         // -- Arrange --
@@ -81,7 +81,7 @@ struct BundledAgentSkillsTests {
         let skills = BundledAgentSkills.all
         let submissionPath = "help/app-store-connect/manage-submissions-to-app-review/submit-an-app"
         let unquotedArgument =
-            #/ (?:--technology|--category|--name|--path|--query|--term|types search|types view) [^"\s]/#
+            #/ (?:--technology|--category|--name|--path|--query|--term|--section|types search|types view) [^"\s]/#
 
         // -- Act --
         let examples = skills.flatMap { $0.content.split(separator: "\n") }.filter {
@@ -96,6 +96,19 @@ struct BundledAgentSkillsTests {
             BundledAgentSkills.skill(named: "apple-docs-support")?.content.contains(
                 #"apple-docs support view --path "\#(submissionPath)" --agent"#
             ) == true)
+    }
+
+    @Test("App Review skill explains shell quoting for clauses and anchors")
+    func quotesAppReviewSections() throws {
+        // -- Arrange --
+        let skill = try #require(BundledAgentSkills.skill(named: "apple-docs-app-review"))
+
+        // -- Act --
+        let content = skill.content
+
+        // -- Assert --
+        #expect(content.contains(#"apple-docs support app-review view --section "1.2.1(a)" --agent --json"#))
+        #expect(content.contains("parentheses"))
     }
 
     @Test("returns no skill for an unknown name")

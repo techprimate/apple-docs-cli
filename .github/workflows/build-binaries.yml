@@ -222,7 +222,7 @@ jobs:
           echo "Linux artifact size: $BINARY_SIZE bytes"
           test "$BINARY_SIZE" -lt 80000000
           test "$BUILD_ID" = "${{ steps.build-linux.outputs.build_id }}"
-          if readelf --sections "$BINARY_PATH" | grep --quiet '\.debug_'; then
+          if readelf --sections "$BINARY_PATH" | grep '\.debug_' > /dev/null; then
             echo "::error::Linux artifact contains debug sections."
             exit 1
           fi
