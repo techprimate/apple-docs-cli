@@ -76,13 +76,23 @@ struct CLITests {
         #expect(!command.global.verbose)
     }
 
-    @Test("directs agents to bundled skills")
+    @Test("directs agents to read a task-specific skill without installing it")
     func includesAgentSkillsHint() {
-        #expect(
-            CLI.helpMessage().contains(
-                "Run 'apple-docs agent skills list' to see bundled Agent Skills"
-            )
-        )
+        // -- Arrange --
+        let expectedGuidance = [
+            "apple-docs agent skills list",
+            "Read and follow the relevant bundled skill",
+            "apple-docs agent skills get <name>",
+            "No installation is required.",
+        ]
+
+        // -- Act --
+        let help = CLI.helpMessage()
+
+        // -- Assert --
+        for guidance in expectedGuidance {
+            #expect(help.contains(guidance))
+        }
     }
 
     @Test("accepts the technologies list command hierarchy")
