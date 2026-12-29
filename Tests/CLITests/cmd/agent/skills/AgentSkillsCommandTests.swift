@@ -27,7 +27,7 @@ struct AgentSkillsCommandTests {
         "get writes bundled skill content through the injected output",
         arguments: [
             "apple-docs", "apple-docs-discover-api", "apple-docs-check-availability", "apple-docs-support",
-            "apple-docs-terms",
+            "apple-docs-terms", "apple-docs-app-review",
         ])
     func writesSkillContent(name: String) throws {
         // -- Arrange --

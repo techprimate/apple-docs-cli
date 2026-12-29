@@ -31,6 +31,11 @@ enum BundledAgentSkills {
             shortDescription: "Discover agreements, guidelines, document resources, translations, and notices.",
             content: termsContent
         ),
+        BundledAgentSkill(
+            name: "apple-docs-app-review",
+            shortDescription: "Read App Review Guidelines and look up exact rules and notarization markers.",
+            content: appReviewContent
+        ),
     ]
 
     static func skill(named name: String) -> BundledAgentSkill? {
@@ -56,8 +61,7 @@ extension BundledAgentSkills {
         support resource catalogs, and supported help and support HTML pages, not comprehensive Apple Developer search.
 
         Use `apple-docs-support` for membership, App Store Connect workflows, support articles, guides, and glossary
-        definitions. Use `apple-docs-terms` for agreements, guidelines, and document translations. The API research
-        workflow below applies to framework and symbol questions.
+        terms, `apple-docs-app-review` for review rules, and `apple-docs-terms` for agreements and translations.
 
         ## Start with the question
 
@@ -348,12 +352,7 @@ extension BundledAgentSkills {
         # Discover Agreements and Guidelines
 
         Follow `apple-docs` source rules. Identify the program, document, and language.
-        Public catalog results do not establish account acceptance.
-        Quote every category, entry identifier, and relative path as a shell argument.
-        Keep each command on a single line, including the value after `--path`.
-        These identifiers refer to Apple documentation, not local filesystem paths.
-
-        ## Find the source entry
+        Quote every category, entry ID, and Apple documentation path as one shell argument on a single line.
 
         ```bash
         apple-docs support terms list --agent
@@ -362,10 +361,9 @@ extension BundledAgentSkills {
         ```
 
         Copy category and entry IDs from the catalog or navigation commands. `terms view` returns metadata, resources,
-        translations, notices, and update labels, not the linked legal document text. Keep each translation with its
-        resource. Do not merge notices, assume shared languages across documents, or infer missing update dates.
-
-        ## Read supported HTML without overstating coverage
+        translations, notices, and update labels, not the linked legal document text. Use `apple-docs-app-review` to
+        read the App Review Guidelines themselves. Keep each translation with its resource. Do not merge notices,
+        assume shared languages across documents, or infer missing update dates.
 
         ```bash
         apple-docs support view --path "support/terms/apple-developer-program-license-agreement" --agent
@@ -380,5 +378,23 @@ extension BundledAgentSkills {
         entries, and `resources` with their `translations`. Cite source URLs and retain language and precedence notices.
         Metadata does not establish obligations, accepted versions, or legal equivalence of translations. If unread
         document text or account evidence is needed, state the gap and ask before using another source.
+        """
+
+    private static let appReviewContent = """
+        ---
+        name: apple-docs-app-review
+        description: Use to find App Review Guidelines rules, clauses, and Notarization markers.
+        ---
+
+        Follow `apple-docs` source rules. Start with `contents` if the rule is unknown. Use `view` without
+        `--section` for the whole English document, or pass a rule ID or Apple anchor, not a full URL.
+        Quote every `--section` value on a single line. Shells interpret unquoted parentheses and leading `#`.
+
+        ```bash
+        apple-docs support app-review contents --agent
+        apple-docs support app-review view --section "1.2.1(a)" --agent --json
+        ```
+
+        Cite the rule ID and Apple URL. `contextURL` may point to a parent. `notarizationMarked` is not inherited.
         """
 }

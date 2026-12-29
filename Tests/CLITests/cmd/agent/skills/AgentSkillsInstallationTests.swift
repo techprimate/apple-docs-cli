@@ -8,7 +8,7 @@ struct AgentSkillsInstallationTests {
     @Test(
         "installs selected skills and is idempotent",
         arguments: [
-            "apple-docs", "apple-docs-support", "apple-docs-terms",
+            "apple-docs", "apple-docs-support", "apple-docs-terms", "apple-docs-app-review",
         ])
     func installsSelectedSkills(name: String) throws {
         // -- Arrange --
@@ -193,7 +193,7 @@ struct AgentSkillsInstallationTests {
         // -- Assert --
         #expect(
             try Set(FileManager.default.contentsOfDirectory(atPath: root.appendingPathComponent("skills").path))
-                == ["apple-docs-check-availability", "apple-docs-support", "apple-docs-terms"])
+                == ["apple-docs-check-availability", "apple-docs-support", "apple-docs-terms", "apple-docs-app-review"])
     }
 
     @Test("preflights all removals before deleting any skill")
