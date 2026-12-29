@@ -16,18 +16,54 @@
       ],
       "datasourceTemplate": "github-tags",
       "versioningTemplate": "swift"
+    },
+    {
+      "customType": "regex",
+      "description": "Extract Swift package versions and revisions from Package.resolved",
+      "managerFilePatterns": ["/^Package\\.resolved$/"],
+      "matchStrings": [
+        "\"kind\"\\s*:\\s*\"remoteSourceControl\",\\s*\"location\"\\s*:\\s*\"https://github\\.com/(?<depName>[^\"\\s]+?)\\.git\",\\s*\"state\"\\s*:\\s*\\{\\s*\"revision\"\\s*:\\s*\"(?<currentDigest>[0-9a-f]{40})\",\\s*\"version\"\\s*:\\s*\"(?<currentValue>[^\"]+)\""
+      ],
+      "datasourceTemplate": "github-tags",
+      "versioningTemplate": "swift"
     }
   ],
   "packageRules": [
     {
-      "description": "Keep Sentry packages on the same version",
+      "description": "Update Swift package requirements and pins together",
+      "matchManagers": ["custom.regex"],
+      "matchFileNames": ["Package.swift", "Package.resolved"],
+      "groupName": "{{{depName}}}"
+    },
+    {
+      "description": "Only update lockfile pins for direct dependencies in Package.swift",
+      "matchManagers": ["custom.regex"],
+      "matchFileNames": ["Package.resolved"],
+      "matchPackageNames": [
+        "!apple/swift-argument-parser",
+        "!apple/swift-log",
+        "!scinfu/SwiftSoup",
+        "!getsentry/sentry-apple-swift-log",
+        "!getsentry/sentry-cocoa"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "Only update Swift pins when the version changes",
+      "matchManagers": ["custom.regex"],
+      "matchFileNames": ["Package.resolved"],
+      "matchUpdateTypes": ["digest"],
+      "enabled": false
+    },
+    {
+      "description": "Update both Sentry requirements and both pins on the same branch",
       "groupName": "Sentry packages",
       "matchManagers": ["custom.regex"],
       "matchPackageNames": [
         "getsentry/sentry-apple-*",
         "getsentry/sentry-cocoa"
       ],
-      "minimumGroupSize": 2
+      "minimumGroupSize": 4
     }
   ]
 }
