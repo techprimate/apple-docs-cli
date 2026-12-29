@@ -20,6 +20,7 @@ struct SupportDestination: Equatable, Hashable, Sendable {
         let path = value.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         guard let root = path.split(separator: "/").first,
             root == "help" || root == "support" || path == "xcode/system-requirements"
+                || path == AppReviewGuidelines.path
         else {
             throw AppleSupportClientError.invalidPath
         }

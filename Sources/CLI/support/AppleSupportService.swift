@@ -13,6 +13,7 @@ import Foundation
         func fetchGlossaryEntry(term: String) async throws -> SupportGlossaryEntry
         func fetchTerms(category: String?) async throws -> SupportTermsCatalog
         func fetchTermsEntry(named name: String) async throws -> SupportTermsEntry
+        func fetchAppReviewGuidelines() async throws -> AppReviewGuidelines
         func fetchDocument(path: String) async throws -> SupportDocument
     }
     extension DefaultAppleSupportService: AppleSupportService {}
@@ -86,6 +87,10 @@ final class DefaultAppleSupportService<Dependencies: DefaultAppleSupportServiceD
             throw SupportServiceError.notFound(kind: "terms entry", name: name)
         }
         return entry
+    }
+
+    func fetchAppReviewGuidelines() async throws -> AppReviewGuidelines {
+        try await parser(path: AppReviewGuidelines.path).appReviewGuidelines()
     }
 
     func fetchDocument(path: String) async throws -> SupportDocument {

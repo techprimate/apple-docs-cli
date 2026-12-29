@@ -33,6 +33,10 @@ extension SupportHTMLParser {
     }
 
     func blocks(in element: Element) throws -> [SupportContentBlock] {
+        try blocks(from: element.getChildNodes())
+    }
+
+    func blocks(from nodes: [Node]) throws -> [SupportContentBlock] {
         var result: [SupportContentBlock] = []
         var pending: [SupportInline] = []
         func flush() {
@@ -46,7 +50,7 @@ extension SupportHTMLParser {
             }
             pending = []
         }
-        for node in element.getChildNodes() {
+        for node in nodes {
             if let text = node as? TextNode {
                 pending.append(
                     .text(text.text().replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)))
